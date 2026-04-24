@@ -22,12 +22,16 @@ import {
     const main = palette.neutral.main;
   
     const getUser = async () => {
-      const response = await fetch(`http://localhost:3001/users/${userId}`, {
+      const response = await fetch(`http://localhost:6001/users/${userId}`, {
         method: "GET",
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();
-      setUser(data);
+      if (data && !data.message) {
+        setUser(data);
+      } else {
+        console.error("Failed to fetch user:", data?.message);
+      }
     };
   
     useEffect(() => {
@@ -72,7 +76,7 @@ import {
               >
                 {firstName} {lastName}
               </Typography>
-              <Typography color={medium}>{friends.length} friends</Typography>
+              <Typography color={medium}>{friends?.length || 0} friends</Typography>
             </Box>
           </FlexBetween>
           <ManageAccountsOutlined />

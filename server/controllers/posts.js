@@ -4,8 +4,12 @@ import User from "../models/User.js";
 /* CREATE */
 export const createPost = async (req, res) => {
   try {
-    const { userId, description, picturePath } = req.body;
+    const { userId, description } = req.body;
+    const picturePath = req.file ? req.file.path : "";
+    console.log("CREATE POST - picturePath:", picturePath);
     const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ message: "User not found" });
+
     const newPost = new Post({
       userId,
       firstName: user.firstName,
@@ -19,9 +23,10 @@ export const createPost = async (req, res) => {
     });
     await newPost.save();
 
-    const post = await Post.find();
+    const post = await Post.find().sort({ createdAt: -1 });
     res.status(201).json(post);
   } catch (err) {
+    console.error("CREATE POST ERROR:", err.message);
     res.status(409).json({ message: err.message });
   }
 };

@@ -48,6 +48,7 @@ const initialValuesLogin = {
 
 const Form = () => {
   const [pageType, setPageType] = useState("login");
+  const [isLoading, setIsLoading] = useState(false);
   const { palette } = useTheme();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -56,30 +57,37 @@ const Form = () => {
   const isRegister = pageType === "register";
 
   const register = async (values, onSubmitProps) => {
+    setIsLoading(true);
     // this allows us to send form info with image
     const formData = new FormData();
     for (let value in values) {
       formData.append(value, values[value]);
     }
-    formData.append("picturePath", values.picture.name);
-console.log("outside function", values.picture.name, formData)
+    if (values.picture) {
+      formData.append("picturePath", values.picture.name);
+    }
+
     const savedUserResponse = await fetch(
-      "http://localhost:3001/auth/register",
+      "http://localhost:6001/auth/register",
       {
         method: "POST",
         body: formData,
       }
     );
     const savedUser = await savedUserResponse.json();
-    onSubmitProps.resetForm();
-
-    if (savedUser) {
-      setPageType("login");
+    
+    if (savedUserResponse.ok) {
+        onSubmitProps.resetForm();
+        setPageType("login");
+    } else {
+        console.error("Registration Error:", savedUser.error || "Unknown error");
     }
+    setIsLoading(false);
   };
 
   const login = async (values, onSubmitProps) => {
-    const loggedInResponse = await fetch("http://localhost:3001/auth/login", {
+    setIsLoading(true);
+    const loggedInResponse = await fetch("http://localhost:6001/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
@@ -95,6 +103,7 @@ console.log("outside function", values.picture.name, formData)
       );
       navigate("/home");
     }
+    setIsLoading(false);
   };
 
   const handleFormSubmit = async (values, onSubmitProps) => {
@@ -107,6 +116,7 @@ console.log("outside function", values.picture.name, formData)
       onSubmit={handleFormSubmit}
       initialValues={isLogin ? initialValuesLogin : initialValuesRegister}
       validationSchema={isLogin ? loginSchema : registerSchema}
+      enableReinitialize
     >
       {({
         values,
@@ -133,7 +143,7 @@ console.log("outside function", values.picture.name, formData)
                   label="First Name"
                   onBlur={handleBlur}
                   onChange={handleChange}
-                  value={values.firstName}
+                  value={values.firstName || ""}
                   name="firstName"
                   error={
                     Boolean(touched.firstName) && Boolean(errors.firstName)
@@ -145,7 +155,7 @@ console.log("outside function", values.picture.name, formData)
                   label="Last Name"
                   onBlur={handleBlur}
                   onChange={handleChange}
-                  value={values.lastName}
+                  value={values.lastName || ""}
                   name="lastName"
                   error={Boolean(touched.lastName) && Boolean(errors.lastName)}
                   helperText={touched.lastName && errors.lastName}
@@ -155,7 +165,7 @@ console.log("outside function", values.picture.name, formData)
                   label="Location"
                   onBlur={handleBlur}
                   onChange={handleChange}
-                  value={values.location}
+                  value={values.location || ""}
                   name="location"
                   error={Boolean(touched.location) && Boolean(errors.location)}
                   helperText={touched.location && errors.location}
@@ -165,7 +175,7 @@ console.log("outside function", values.picture.name, formData)
                   label="Occupation"
                   onBlur={handleBlur}
                   onChange={handleChange}
-                  value={values.occupation}
+                  value={values.occupation || ""}
                   name="occupation"
                   error={
                     Boolean(touched.occupation) && Boolean(errors.occupation)
@@ -213,7 +223,7 @@ console.log("outside function", values.picture.name, formData)
               label="Email"
               onBlur={handleBlur}
               onChange={handleChange}
-              value={values.email}
+              value={values.email || ""}
               name="email"
               error={Boolean(touched.email) && Boolean(errors.email)}
               helperText={touched.email && errors.email}
@@ -224,7 +234,7 @@ console.log("outside function", values.picture.name, formData)
               type="password"
               onBlur={handleBlur}
               onChange={handleChange}
-              value={values.password}
+              value={values.password || ""}
               name="password"
               error={Boolean(touched.password) && Boolean(errors.password)}
               helperText={touched.password && errors.password}
@@ -237,6 +247,7 @@ console.log("outside function", values.picture.name, formData)
             <Button
               fullWidth
               type="submit"
+              disabled={isLoading}
               sx={{
                 m: "2rem 0",
                 p: "1rem",
@@ -245,7 +256,7 @@ console.log("outside function", values.picture.name, formData)
                 "&:hover": { color: palette.primary.main },
               }}
             >
-              {isLogin ? "LOGIN" : "REGISTER"}
+              {isLoading ? "LOADING..." : (isLogin ? "LOGIN" : "REGISTER")}
             </Button>
             <Typography
               onClick={() => {
